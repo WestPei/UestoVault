@@ -161,16 +161,16 @@ graph TD
 
 ### 2.2 状态转移
 
-| # | 迁移 | 触发条件（主线程判定） | 主线程动作 |
-| --- | --- | --- | --- |
-| 0a | `INIT → GROUND` | 四路去抖后全 VALID | `enter_ground()`：清 `cmd_land` / `land_done` / 已封存 / 挂起起飞 |
-| 0b | `INIT → INFLIGHT` | 任一路去抖后 INVALID | `enter_inflight()`：`id++`、`takeoff_ts=now`、各设备 `sync_done=0` |
-| 1 | `GROUND → INFLIGHT` | 任一路 INVALID（起飞） | 同 0b（**不**重跑配置发现，由首报/重连武装） |
-| 2 | `INFLIGHT → LANDED` | 四路全 VALID（落地） | `enter_landed()`：`landing_ts`、`landing_mono_ts`、`land_gen++`、`cmd_land=1`、起 landing 线程 |
-| 3 | `LANDED → LANDED` | 连续落地流程中又起飞 | 只置 `s_takeoff_pending=1`，状态不变 |
-| 4 | `LANDED → INFLIGHT` | `land_done && 已封存 && s_takeoff_pending` | `enter_inflight()`（新航段从封存完成时刻开始） |
-| 5 | `LANDED → GROUND` | `land_done && 已封存 && !s_takeoff_pending` | `enter_ground()` |
-| — | 中止起飞 | LANDED 下重新看到四路 VALID | 清 `s_takeoff_pending`，按正常封存链结束 |
+|     | 迁移                  | 触发条件（主线程判定）                              | 主线程动作                                                                                  |
+| --- | ------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------- |
+| 0a  | `INIT → GROUND`     | 四路去抖后全 VALID                             | `enter_ground()`：清 `cmd_land` / `land_done` / 已封存 / 挂起起飞                               |
+| 0b  | `INIT → INFLIGHT`   | 任一路去抖后 INVALID                           | `enter_inflight()`：`id++`、`takeoff_ts=now`、各设备 `sync_done=0`                           |
+| 1   | `GROUND → INFLIGHT` | 任一路 INVALID（起飞）                          | 同 0b（**不**重跑配置发现，由首报/重连武装）                                                             |
+| 2   | `INFLIGHT → LANDED` | 四路全 VALID（落地）                            | `enter_landed()`：`landing_ts`、`landing_mono_ts`、`land_gen++`、`cmd_land=1`、起 landing 线程 |
+| 3   | `LANDED → LANDED`   | 连续落地流程中又起飞                               | 只置 `s_takeoff_pending=1`，状态不变                                                          |
+| 4   | `LANDED → INFLIGHT` | `land_done && 已封存 && s_takeoff_pending`  | `enter_inflight()`（新航段从封存完成时刻开始）                                                       |
+| 5   | `LANDED → GROUND`   | `land_done && 已封存 && !s_takeoff_pending` | `enter_ground()`                                                                       |
+| —   | 中止起飞                | LANDED 下重新看到四路 VALID                     | 清 `s_takeoff_pending`，按正常封存链结束                                                         |
 
 ```mermaid
 stateDiagram-v2
