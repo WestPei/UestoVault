@@ -1,4 +1,4 @@
-# study-note-for-linux-and-arm
+# 嵌入式 Linux / ARM 学习与工程笔记
 
 嵌入式 Linux / ARM 平台的学习与工程笔记。
 
