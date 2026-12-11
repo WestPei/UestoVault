@@ -1,2 +1,4 @@
-.vscode/
 .obsidian/
+.vscode/*
+!.vscode/*.code-workspace
+.dsh-recall-snapshots/
