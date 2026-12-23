@@ -4,7 +4,7 @@
 >
 > 本文只讨论 EMCU 服务自身的线程模型、飞行状态、数据落盘、封存、打包和上传。ICD 的字段级编解码、WEB 状态表结构、sysapi 命令细节不在这里展开。
 
-## 0. 三分钟速览
+## ⁠1. ⁠三分钟速览
 
 `emcu_run` 是座椅电源（EMCU）数据采集服务，入口是 `emcu_daemon_main()`。它主要做六件事：
 
@@ -29,7 +29,7 @@
 
 ---
 
-## 1. 服务边界与进程关系
+## ⁠2. ⁠服务边界与进程关系
 
 `emcu_run` 由 `usr-emcu.service` 拉起，和 `data_daemon` 是两个独立进程，没有共享内存，也没有互相调用。唯一的数据耦合是四路离散量：GPIO 由 start 进程持有，data_daemon 每秒通过 Unix datagram socket 推送，`emcu_disc_task()` 接收后写入 `g_emcu.disc_vals[]`。
 
@@ -46,7 +46,7 @@
 
 ---
 
-## 2. 代码地图
+## ⁠3. ⁠代码地图
 
 | 文件 | 主要内容 |
 |---|---|
@@ -64,7 +64,7 @@
 | `emcu_icd/*` | EMCU 报文编解码、client 收发与缓冲、调试转换 |
 | `include/internal/emcu_daemon.h` | 公共宏、结构体、全局变量与各 `.c` 的函数声明（已按文件分组） |
 
-### 2.1 启动顺序
+### ⁠3.1. ⁠启动顺序
 
 `emcu_daemon_main()` 的启动顺序是固定的：
 
@@ -96,9 +96,9 @@ emcu_pack_pending_segments()        // 把 emcu_flight/ 下遗留航段全部打
 
 ---
 
-## 3. 线程模型
+## ⁠4. ⁠线程模型
 
-### 3.1 常驻线程
+### ⁠4.1. ⁠常驻线程
 
 `EMCU_MAX_EMCU` 当前为 1。默认配置下，含 main 一共 **10 个线程**（`create_thread()` 创建的 9 个 + main）。如果以后配置多台 EMCU，每个 EMCU 会多一个 `emcu-serve`。
 
@@ -117,7 +117,7 @@ emcu_pack_pending_segments()        // 把 emcu_flight/ 下遗留航段全部打
 
 所有工作线程都是 detached，栈大小 `EMCU_THREAD_STACK_SIZE = 256 KB`。
 
-### 3.2 线程拓扑
+### ⁠4.2. ⁠线程拓扑
 
 ```mermaid
 flowchart TB
@@ -143,7 +143,7 @@ flowchart TB
     UPLOAD -->|"SFTP"| GROUND["地面服务器"]
 ```
 
-### 3.3 共享状态与锁
+### ⁠4.3. ⁠共享状态与锁
 
 | 字段 / 对象 | 谁写 | 谁读 | 说明 |
 |---|---|---|---|
@@ -161,9 +161,9 @@ flowchart TB
 
 ---
 
-## 4. 飞行状态机
+## ⁠5. ⁠飞行状态机
 
-### 4.1 输入与去抖
+### ⁠5.1. ⁠输入与去抖
 
 四路离散量按索引对应：
 
@@ -184,7 +184,7 @@ flowchart TB
 
 > 没有收到过任何离散量推送（`disc_recv == 0`）时，状态保持 `GROUND`，不会发生转换。
 
-### 4.2 状态转移
+### ⁠5.2. ⁠状态转移
 
 ```mermaid
 stateDiagram-v2
@@ -213,7 +213,7 @@ stateDiagram-v2
 
 **启动时** `emcu_flight_init()` 无条件把状态置为 `GROUND`。若实际上电时已经在空中，会在四路离散量确定后按“任一路 INVALID”进入 `INFLIGHT`，这时 `takeoff_ts` 是检测到起飞的时刻。
 
-### 4.3 一次正常航段
+### ⁠5.3. ⁠一次正常航段
 
 ```text
 上电/上一航段结束
@@ -234,7 +234,7 @@ stateDiagram-v2
   → upload 在后台持续检查 untreated，独立完成上传
 ```
 
-### 4.4 边界与注意点
+### ⁠5.4. ⁠边界与注意点
 
 - 归档任务运行期间，**不会因为 `archive_pending` 而阻止起飞状态切换**。如果在归档还没完成时离散量再次变为空中，状态会直接变 `INFLIGHT`，归档仍按当前 `landing_ts` 完成。正常使用应等归档结束再进入下一航段。
 - `archive_pending` 是在归档任务最后一步清零的，即使中间 seal/pack 失败也会清。失败后不会在当前着陆周期内循环重试；等下一次进入归档流程或重启时再处理。
@@ -243,9 +243,9 @@ stateDiagram-v2
 
 ---
 
-## 5. 上报与查询数据流
+## ⁠6. ⁠上报与查询数据流
 
-### 5.1 `0x3900` 周期上报
+### ⁠6.1. ⁠`0x3900` 周期上报
 
 `emcu_client_serve()` 收到 `0x3900` 时记录到达时间 `recv_ts`，把帧放入该 client 的环形缓冲。`emcu_report_task()` 每秒排空：
 
@@ -265,7 +265,7 @@ while (emcu_client_report_recv(dev->client, buf, &len, &recv_ts) == OK) {
   - 如果两次上报间隔超过 `EMCU_STATUS_OFFLINE_REPORT_S`（3 s），也按重连处理
 - 没收到上报的 tick 只 continue：不落盘、不改 `last_report_s`。
 
-### 5.2 状态轮询（emcu-ctrl / emcu-stts）
+### ⁠6.2. ⁠状态轮询（emcu-ctrl / emcu-stts）
 
 **emcu-ctrl** 每秒循环，每台已经上报过（`report_seen`）的设备：
 
@@ -279,7 +279,7 @@ while (emcu_client_report_recv(dev->client, buf, &len, &recv_ts) == OK) {
 - 默认 `max_spu_addr = 20` 时，一轮是 `2 + 20*2 + 20` = **62 s**（末尾 `EMCU_STATUS_ROUND_PAUSE_S=20 s` 的轮间暂停）。
 - 响应通过 `emcu_store_record()` 落盘，并更新 `emcu_status_*` 状态表；`emcu_status_publish()` 负责生成/发布 WEB 状态快照（report 每秒调用一次）。
 
-### 5.3 落地日志收集
+### ⁠6.3. ⁠落地日志收集
 
 落地后由 `emcu_archive_task()` 调用 `emcu_collect_device_logs()`：
 
@@ -300,7 +300,7 @@ while (emcu_client_report_recv(dev->client, buf, &len, &recv_ts) == OK) {
 - 若旧索引大于当前索引（设备重启/回卷），或没有旧索引、差值超过环形缓存容量，则拉取当前可保留的整段。
 - 所有收到的日志状态和日志数据帧都会写进 live 树：`logstatus/log_status.dat`、`logstatus/log_data.dat`，按设备在 `devN/`。
 
-### 5.4 落地后等待窗口
+### ⁠6.4. ⁠落地后等待窗口
 
 日志收集完成后，archive 线程以**单调时钟**等待：
 
@@ -313,9 +313,9 @@ while now_monotonic < deadline: sleep(1)
 
 ---
 
-## 6. 存储布局、裁剪、封存与打包
+## ⁠7. ⁠存储布局、裁剪、封存与打包
 
-### 6.1 目录结构
+### ⁠7.1. ⁠目录结构
 
 data2 与 data3 有相同的结构，data2 是主盘和上传源，data3 是镜像：
 
@@ -336,7 +336,7 @@ data2 与 data3 有相同的结构，data2 是主盘和上传源，data3 是镜�
 
 data3 下 `emcu_data`、`emcu_flight`、`emcu_archive` 是同样的镜像结构。`emcu_flight` 的段名由 `cfg.tail`（默认 `EMCU`）和 `session.landing_ts` 组成；掉电恢复的段用恢复时刻作为 `landing_ts`，在 `flight.info` 中 `recovered=1`。
 
-### 6.2 记录格式与路径
+### ⁠7.2. ⁠记录格式与路径
 
 每个文件是连续的二进制记录：
 
@@ -351,7 +351,7 @@ data3 下 `emcu_data`、`emcu_flight`、`emcu_archive` 是同样的镜像结构�
 - `emcu_record_name(kind)` 决定相对文件名（见 6.1）。
 - `append_record()` 每次 `fopen(..., "ab")`，先 `ensure_directory()` 创建父目录。记录写入失败只打日志，不影响报告线程继续运行。
 
-### 6.3 写入闸门与挂载判断
+### ⁠7.3. ⁠写入闸门与挂载判断
 
 - `disk_is_mounted("/mnt/data2")` 通过比较挂载点和 `/` 的 `st_dev` 判断，避免 rootfs 上恰好存在同名空目录时误认为分区已挂载。
 - `emcu_store_record_ts()` 在 `s_store_mutex` 内：
@@ -361,7 +361,7 @@ data3 下 `emcu_data`、`emcu_flight`、`emcu_archive` 是同样的镜像结构�
 - `s_records_enabled` 只在 `emcu_seal_data()` 的“搬移活动树 + 重建空树”那段临界区置 0，封锁时间很短；report 线程在这期间仍会排空 ring、更新状态表，只是不把记录写进活动树。
 - 正常启动时没有 `store_init()` 预建活动树；第一次写入按需建目录/文件。每次 seal 后用 `create_live_tree()` 在两块已挂载盘上建立空的活动文件骨架。
 
-### 6.4 地面滚动裁剪
+### ⁠7.4. ⁠地面滚动裁剪
 
 触发位置：`emcu_report_task()` 每 1 s 累计，每 `pre_takeoff_s`（默认 300 s）调用一次 `emcu_trim_ground_data()`。
 
@@ -372,7 +372,7 @@ data3 下 `emcu_data`、`emcu_flight`、`emcu_archive` 是同样的镜像结构�
 - 只裁剪四类记录：`EMCU_REC_REPORT`、`EMCU_REC_SPU`、`EMCU_REC_USBOU`、`EMCU_REC_EMCUSTATUS`（配置、日志状态、日志数据不参与地面裁剪）。
 - 对每个设备、每个文件、每个已挂载盘分别 `trim_record_file()`：边读边写 `.tmp`，只保留时间戳在窗口内的完整记录；失败时原文件不动，成功后 `rename()` 覆盖原文件。锁 `s_store_mutex`。
 
-### 6.5 封存 `emcu_seal_data()`
+### ⁠7.5. ⁠封存 `emcu_seal_data()`
 
 ```mermaid
 flowchart TD
@@ -400,7 +400,7 @@ flowchart TD
 - 附件复制和 `flight.info` 写入失败只打 WARN，不影响记录被归档；数据2成功时才尽量镜像到 data3。封存成功后 `session.seal_ts = now`，`trim_blocked = 0`。函数返回 OK 且 `name` 非空表示确实封存了一个航段；如果没有数据，`name` 为空。
 - 封存失败时 live 保留；archive 线程记录 `seal failed: live records kept`，随后仍会尝试 `pack`，然后清零 `archive_pending`。
 
-### 6.6 打包 `emcu_pack_pending_segments()` / `package_segment()`
+### ⁠7.6. ⁠打包 `emcu_pack_pending_segments()` / `package_segment()`
 
 `emcu_pack_pending_segments()` 在启动恢复和每次 archive 流程末尾各调用一次：
 
@@ -423,7 +423,7 @@ flowchart TD
 
 ---
 
-## 7. 掉电恢复模型
+## ⁠8. ⁠掉电恢复模型
 
 没有 marker 文件，也不需要记“上次做到哪一步”。每次启动只看文件系统现场：
 
@@ -444,9 +444,9 @@ flowchart TD
 
 ---
 
-## 8. 上传与地面功能测试
+## ⁠9. ⁠上传与地面功能测试
 
-### 8.1 上传主循环
+### ⁠9.1. ⁠上传主循环
 
 `emcu_upload_test_task()` 与飞行状态无关，始终每秒循环：
 
@@ -470,7 +470,7 @@ sleep(1)
 - 一个文件失败就 `break` 当前遍历，下一个 1 s 再重试；没有单独的重试计时器或状态机。
 - 包在打包中出现的 `.enc` 即使被读到也会被 `emcu_is_packing()` 跳过，所以不会上传半成品。
 
-### 8.2 地面功能测试
+### ⁠9.2. ⁠地面功能测试
 
 触发文件：`/run/test_start_EMCU`；结果文件：`/run/test_result_EMCU`。`emcu_upload_test_task()` 每秒先调用 `emcu_function_test()`，如果它返回非 0，这一秒的上传就跳过。
 
@@ -484,7 +484,7 @@ sleep(1)
 
 ---
 
-## 9. 配置与关键常量
+## ⁠10. ⁠配置与关键常量
 
 配置项由 `emcu_daemon_main()` 用 `getDeviceConfig()` 从本地配置读取，缺失时使用默认值。主要配置键为 `emcu_*`，飞机尾号使用 `GCONFIG_FLIGHT_TAIL`。
 
@@ -524,7 +524,7 @@ sleep(1)
 
 ---
 
-## 10. 排障入口
+## ⁠11. ⁠排障入口
 
 | 现象 | 先看什么 |
 |---|---|
@@ -556,7 +556,7 @@ upload begin / upload failed / curl upload failed
 
 ---
 
-## 11. 推荐阅读顺序
+## ⁠12. ⁠推荐阅读顺序
 
 1. `emcu_main.c`：先建立“谁先启动、谁建谁、主线程驻留在哪”的概念。
 2. `emcu_flight.c`：状态只有两个，确认四路离散量和 `archive_pending` 的来源。

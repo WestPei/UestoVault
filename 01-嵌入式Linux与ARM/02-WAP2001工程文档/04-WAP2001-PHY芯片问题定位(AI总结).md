@@ -1,13 +1,13 @@
 # RK3568 GMAC → 88E1512 PHY 初始化失败：从内核报错到根因的完整逻辑链
 
-## 1. 现象：内核报错日志
+## ⁠1. ⁠现象：内核报错日志
 
 ```
 rk_gmac-dwmac fe010000.ethernet end1: validation of  with support 00000000,00000000,00006000 \
     and advertisement 00000000,00000000,00000000 failed: -EINVAL
 ```
 
-### 1.1 错误来源
+### ⁠1.1. ⁠错误来源
 
 报错代码位于 `drivers/net/phy/phylink.c:1650-1656` 的 `phylink_bringup_phy()` 函数：
 
@@ -30,7 +30,7 @@ static int phylink_bringup_phy(struct phylink *pl, struct phy_device *phy,
 }
 ```
 
-### 1.2 位图解码
+### ⁠1.2. ⁠位图解码
 
 内核用 `%*pb` 格式打印位图，每个 32-bit 组用 8 个十六进制字符表示（`lib/vsprintf.c:1197` 的 `bitmap_string()`）。
 
@@ -54,7 +54,7 @@ ETHTOOL_LINK_MODE_Asym_Pause_BIT = 14,   // 0x00004000
 
 ---
 
-## 2. 完整调用链概览
+## ⁠2. ⁠完整调用链概览
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -95,9 +95,9 @@ ETHTOOL_LINK_MODE_Asym_Pause_BIT = 14,   // 0x00004000
 
 ---
 
-## 3. 关键代码路径详解
+## ⁠3. ⁠关键代码路径详解
 
-### 3.1 设备树解析路径：`__of_mdiobus_register()`
+### ⁠3.1. ⁠设备树解析路径：`__of_mdiobus_register()`
 
 你的 DTS (`rk3568-wap2001-2.dts:690-695`)：
 
@@ -128,7 +128,7 @@ int __of_mdiobus_register(struct mii_bus *mdio, struct device_node *np, ...)
 }
 ```
 
-### 3.2 PHY_ID 获取的关键决策：`fwnode_mdiobus_register_phy()`
+### ⁠3.2. ⁠PHY_ID 获取的关键决策：`fwnode_mdiobus_register_phy()`
 
 `drivers/net/mdio/fwnode_mdio.c:112-186`:
 
@@ -162,7 +162,7 @@ int fwnode_mdiobus_register_phy(struct mii_bus *bus,
 
 > **结论**：你的 DTS 使用 `compatible = "ethernet-phy-ieee802.3-c22"`，PHY_ID **必须**通过 MDIO 总线从硬件寄存器读取。无法从 DT 获取。
 
-### 3.3 PHY_ID 硬件读取：`get_phy_c22_id()`
+### ⁠3.3. ⁠PHY_ID 硬件读取：`get_phy_c22_id()`
 
 `drivers/net/phy/phy_device.c:901-927`:
 
@@ -193,7 +193,7 @@ static int get_phy_c22_id(struct mii_bus *bus, int addr, u32 *phy_id)
 
 正常 88E1512 应读到：`PHYSID1 = 0x0141`, `PHYSID2 = 0x0dd1` → `phy_id = 0x01410dd1`
 
-### 3.4 MDIO 底层读写：`stmmac_mdio_read()`
+### ⁠3.4. ⁠MDIO 底层读写：`stmmac_mdio_read()`
 
 `drivers/net/ethernet/stmicro/stmmac/stmmac_mdio.c:218-273`:
 
@@ -220,7 +220,7 @@ static int stmmac_mdio_read(struct mii_bus *bus, int phyaddr, int phyreg)
 
 > **关键**：MDIO 协议是 GMAC 硬件自动完成的。即使 PHY 芯片无电，GMAC 端的寄存器读写不会报错——只是读回的数据是总线浮空电平（取决于上拉/下拉电阻）。
 
-### 3.5 PHY 驱动匹配与 features 填充：`phy_probe()`
+### ⁠3.5. ⁠PHY 驱动匹配与 features 填充：`phy_probe()`
 
 `drivers/net/phy/phy_device.c:3084-3176`:
 
@@ -331,9 +331,9 @@ int genphy_read_abilities(struct phy_device *phydev)
 
 ---
 
-## 4. 从报错到根因的逻辑推理
+## ⁠4. ⁠从报错到根因的逻辑推理
 
-### 4.1 推理步骤
+### ⁠4.1. ⁠推理步骤
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -382,9 +382,9 @@ int genphy_read_abilities(struct phy_device *phydev)
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-### 4.2 两条可能的失败路径
+### ⁠4.2. ⁠两条可能的失败路径
 
-#### 路径 A：PHY_ID 错误 → genphy 回退 → genphy_read_abilities 读 BMSR 失败
+#### ⁠4.2.1. ⁠路径 A：PHY_ID 错误 → genphy 回退 → genphy_read_abilities 读 BMSR 失败
 
 ```
 无电 PHY
@@ -410,7 +410,7 @@ ifconfig up:
 
 > 这条路径的最终结果是 **stmmac_open 直接失败**，不会打印 phylink_validate 错误。
 
-#### 路径 B：PHY 供电间歇性异常（最可能）
+#### ⁠4.2.2. ⁠路径 B：PHY 供电间歇性异常（最可能）
 
 ```
 Probe 时刻：供电正常
@@ -438,13 +438,13 @@ ifconfig up 时刻：供电异常
 
 > 所以路径 B 也无法解释 `supported` 只有 Pause bits 的现象。
 
-#### 路径 C：PHY 完全没有被创建 → 使用了错误的 PHY 设备（不太可能）
+#### ⁠4.2.3. ⁠路径 C：PHY 完全没有被创建 → 使用了错误的 PHY 设备（不太可能）
 
 ---
 
-## 5. 最终推断与验证方法
+## ⁠5. ⁠最终推断与验证方法
 
-### 5.1 最可能的因果链
+### ⁠5.1. ⁠最可能的因果链
 
 综合所有代码分析，最可能的因果链如下：
 
@@ -483,7 +483,7 @@ get_phy_c22_id() 从浮空总线读到无效数据
         打印报错: "validation ... with support 00006000 ... failed: -EINVAL"
 ```
 
-### 5.2 验证方法
+### ⁠5.2. ⁠验证方法
 
 要确认是 PHY_ID 读取问题，在以下关键位置添加日志：
 
@@ -541,7 +541,7 @@ using get_features() from driver Generic PHY    ← genphy 回退
 
 ---
 
-## 6. 总结
+## ⁠6. ⁠总结
 
 | 层级 | 现象 | 原因 |
 |------|------|------|

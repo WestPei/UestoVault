@@ -6,13 +6,12 @@ tags:
 created: 2026-12-10
 updated: 2026-12-10
 ---
-
 # PPT Master 提示词速查卡
 
 > [!tip] 用法
 > 在装好 PPT Master 的 Agent 窗口里（工作目录 = `C:\Users\27667\ppt-master`），把下面任意一行改一改直接发出去。详细说明见 [[PPT Master 用法指南]]。
 
-## 出片
+## ⁠1. ⁠出片
 
 ```
 用 projects\xxx\sources\report.pdf 做一份 PPT
@@ -27,7 +26,7 @@ updated: 2026-12-10
 这份内容直接做成 PPT，跳过确认，10 页左右，浅色极简风，讲给投资人听
 ```
 
-## 模板
+## ⁠2. ⁠模板
 
 ```
 用 sources\report.pdf 做 deck，模板用 skills\ppt-master\templates\layouts\presentation_core\
@@ -39,7 +38,7 @@ updated: 2026-12-10
 有哪些模板可用？
 ```
 
-## 改稿
+## ⁠3. ⁠改稿
 
 ```
 重做第 4 页，标题太长，改成两行
@@ -51,7 +50,7 @@ updated: 2026-12-10
 把全片配色改成深色高级感，保留内容不动
 ```
 
-## 动画 / 旁白 / 视频
+## ⁠4. ⁠动画 / 旁白 / 视频
 
 ```
 给这份 PPT 加上 fade 转场和标题的淡入动画
@@ -63,7 +62,7 @@ updated: 2026-12-10
 用我的音色（voice_id: xxx）给这份 deck 生成旁白
 ```
 
-## 格式
+## ⁠5. ⁠格式
 
 ```
 做成小红书尺寸（xiaohongshu）

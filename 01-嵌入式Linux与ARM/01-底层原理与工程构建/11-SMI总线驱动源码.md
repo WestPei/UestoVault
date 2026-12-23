@@ -1,24 +1,4 @@
-- [1. 源码解析](#1-源码解析)
-  - [1.1. 整体结构](#11-整体结构)
-    - [1.1.1. `smi_bus` 驱动结构体](#111-smi_bus-驱动结构体)
-    - [1.1.2. `sys_info` 全局结构](#112-sys_info-全局结构)
-    - [1.1.3. `smi_data_t` 用户空间与内核交换数据的结构](#113-smi_data_t-用户空间与内核交换数据的结构)
-    - [1.1.4. `cdev_info` 字符设备管理结构](#114-cdev_info-字符设备管理结构)
-    - [1.1.5. 字符设备操作函数](#115-字符设备操作函数)
-  - [1.2. 从 probe 入手](#12-从-probe-入手)
-    - [1.2.1. 在 probe 之前](#121-在-probe-之前)
-    - [1.2.2. 基本变量配置与设备树节点对应](#122-基本变量配置与设备树节点对应)
-    - [1.2.3. 寄存器互斥锁初始化](#123-寄存器互斥锁初始化)
-    - [1.2.4. MDIO 总线对象解析](#124-mdio-总线对象解析)
-    - [1.2.5. 字符设备注册](#125-字符设备注册)
-    - [1.2.6. 神奇的 phandle](#126-神奇的-phandle)
-  - [1.3. 字符设备操作](#13-字符设备操作)
-    - [1.3.1. 引用计数：open/release](#131-引用计数openrelease)
-    - [1.3.2. 核心交互：ioctl](#132-核心交互ioctl)
-
----
-
-# 1. 源码解析
+# 源码解析
 
 这是岩哥写的一个将交换芯片的驱动(MDIO 总线控制)给封装成一个字符设备的驱动，用于学习 MDIO 相关内容，以及字符设备驱动的写法。
 
@@ -46,9 +26,9 @@ D老师顺便给了一个概览，让我在学习了基础的设备驱动后快�
 
 ---
 
-## 1.1. 整体结构
+## ⁠1. ⁠整体结构
 
-### 1.1.1. `smi_bus` 驱动结构体
+### ⁠1.1. ⁠`smi_bus` 驱动结构体
 
 首先这还是一个驱动模块，其结构与其他的驱动当然也是基本一致的，直接拉到代码的最底部，这里一般会有这个驱动模块的结构体定义和注册，从这里可以知晓一些关于这个模块的基本信息。
 
@@ -77,7 +57,7 @@ static const struct of_device_id smi_bus_of_match[] = {
 
 这是该驱动用于 `match` 时的匹配字段，与设备树节点中的 `compatible` 字段进行匹配，同时也方便我们在庞大的文件中快速查找对应的节点。这里该字段为 `marvell,smi_bus`。
 
-### 1.1.2. `sys_info` 全局结构
+### ⁠1.2. ⁠`sys_info` 全局结构
 
 该结构是在头文件中定义的：
 
@@ -89,7 +69,7 @@ typedef struct {
 sys_info sys;
 ```
 
-### 1.1.3. `smi_data_t` 用户空间与内核交换数据的结构
+### ⁠1.3. ⁠`smi_data_t` 用户空间与内核交换数据的结构
 
 ```c
 typedef struct {
@@ -101,7 +81,7 @@ typedef struct {
 } smi_data_t;
 ```
 
-### 1.1.4. `cdev_info` 字符设备管理结构
+### ⁠1.4. ⁠`cdev_info` 字符设备管理结构
 
 ```c
 typedef struct {
@@ -113,7 +93,7 @@ typedef struct {
 } cdev_info;
 ```
 
-### 1.1.5. 字符设备操作函数
+### ⁠1.5. ⁠字符设备操作函数
 
 ```c
 static int smi_open(...) { try_module_get(THIS_MODULE); return 0; }
@@ -124,15 +104,15 @@ static int smi_release(...) { module_put(THIS_MODULE); return 0; }
 
 而关于 `smi_ioctl()` 这个字符设备的核心交互函数，会在后续用单独的章节进行解析：
 
-[字符设备操作函数详解](#13-字符设备操作)
+[字符设备操作函数详解](#3-字符设备操作)
 
 ---
 
-## 1.2. 从 probe 入手
+## ⁠2. ⁠从 probe 入手
 
 在了解了模块的基本结构后，我们就可以先从 `probe` 函数入手，了解该驱动在初始化时到底都做了哪些事情。
 
-### 1.2.1. 在 probe 之前
+### ⁠2.1. ⁠在 probe 之前
 
 在内核解析设备树时，会为设备树的各个节点创建对应的设备结构体，这里咱们使用的是平台设备，对应平台驱动，驱动结构体定义中会有各个函数指针：
 
@@ -173,7 +153,7 @@ struct platform_driver {
 
 它是直接挂在根节点下的平台设备，这样就对上了。我们继续来看 `probe` 的源码。
 
-### 1.2.2. 基本变量配置与设备树节点对应
+### ⁠2.2. ⁠基本变量配置与设备树节点对应
 
 我们将源码拆解，逐步进行分析。
 
@@ -223,7 +203,7 @@ static int smi_bus_probe(struct platform_device *pdev){
 
 同时 `switch_node` 也就指向了这个以太网控制器。
 
-### 1.2.3. 寄存器互斥锁初始化
+### ⁠2.3. ⁠寄存器互斥锁初始化
 
 ```c
     for (cnt = 0; cnt < SMI_DEV_NUM; cnt++)
@@ -275,7 +255,7 @@ static int smi_bus_chip_reg_lock_init(struct device_node *node, int dev_num)
 
 然后这个锁会被保存在 `sys.reg_lock[dev_num].semid` 中，供 `smi_ioctl` 中的 `SMI_LCOK_REG/SMI_UNLOCK_REG` 来使用。
 
-### 1.2.4. MDIO 总线对象解析
+### ⁠2.4. ⁠MDIO 总线对象解析
 
 ```c
     for (cnt = 0; cnt < SMI_BUS_MAX; cnt++)
@@ -343,7 +323,7 @@ static int smi_bus_chip_reg_lock_init(struct device_node *node, int dev_num)
 
 这里找到的两个 MDIO 总线设备节点分别在两个网络控制器下。`of_mdio_find_bus(smi_node)` 根据我们找到的 MDIO 总线设备节点找到对应的 `struct mii_bus *` (MDIO 总线对象)。这些对象一般都在 `fec1` 和 `fec2` 驱动在 `probe` 时进行注册。
 
-### 1.2.5. 字符设备注册
+### ⁠2.5. ⁠字符设备注册
 
 ```c
     for (cnt = 0; cnt < sizeof(char_dev)/sizeof(char_dev[0]); cnt++)
@@ -378,7 +358,7 @@ static int smi_bus_chip_reg_lock_init(struct device_node *node, int dev_num)
 5. 创建新字符设备：`device_create`会在`/dev`下生成`smi_bus`节点，同时触发`uevent`。
 
 
-### 1.2.6. 神奇的 phandle
+### ⁠2.6. ⁠神奇的 phandle
 
 在 `probe` 源码中肯定会注意到一个特别的函数 `of_parse_phandle()`。它通过 `pandle` 从当前设备节点中获取其他设备节点，从而能够得到其他节点的对应资源。
 
@@ -406,9 +386,9 @@ static int smi_bus_chip_reg_lock_init(struct device_node *node, int dev_num)
 
 ---
 
-## 1.3. 字符设备操作
+## ⁠3. ⁠字符设备操作
 
-### 1.3.1. 引用计数：open/release
+### ⁠3.1. ⁠引用计数：open/release
 
 ```c
 static int smi_open(struct inode *minode, struct file *mfile)
@@ -438,7 +418,7 @@ static int smi_release(struct inode *minode, struct file *mfile)
 
 请注意：**不是所有的字符设备驱动都是这样的**。大多数字符设备驱动会做更多工作：分配私有数据、申请中断/时钟/内存、独占控制、重置硬件等。具体情况还是取决于设备需求。
 
-### 1.3.2. 核心交互：ioctl
+### ⁠3.2. ⁠核心交互：ioctl
 
 字符设备会在`/dev/`下创建一个字符设备，提供给用户空间使用。这里驱动的 `ioctl` 通过传入的 `cmd` 可以实现基本的寄存器独写来配置。
 

@@ -9,8 +9,8 @@ updated: 2026-12-10
 source: https://github.com/hugohe3/ppt-master
 version: 6.11.0
 install_path: C:\Users\27667\ppt-master
+obsidian-auto-headings: false
 ---
-
 # PPT Master 用法指南
 
 > [!info] 一句话
@@ -18,7 +18,7 @@ install_path: C:\Users\27667\ppt-master
 
 ---
 
-## 一、本机安装现状（2026-12-10 完成）
+## ⁠1. ⁠本机安装现状（2026-12-10 完成）
 
 | 项目 | 值 |
 |---|---|
@@ -63,21 +63,21 @@ python skills\ppt-master\scripts\svg_to_pptx.py projects\smoke-test_ppt169_20261
 
 ---
 
-## 二、怎么用：三步进入正题
+## ⁠2. ⁠怎么用：三步进入正题
 
-### 第 1 步：在 Agent 里打开仓库目录
+### ⁠2.1. ⁠第 1 步：在 Agent 里打开仓库目录
 
 - **IDE 类**（Cursor / VS Code / Trae / Windsurf…）：菜单 **文件 → 打开文件夹**，选 `C:\Users\27667\ppt-master`
 - **CLI 类**（Claude Code / Codex CLI…）：先 `cd C:\Users\27667\ppt-master` 再启动
 - 打开的是**仓库根目录**，不是 `skills\ppt-master` 子目录
 
-### 第 2 步：把素材丢进去
+### ⁠2.2. ⁠第 2 步：把素材丢进去
 
 - 文件型素材（PDF / DOCX / 图片 / 表格）放进 `projects\` 下的任意子目录，或直接用你自己的工作目录
 - 纯文字直接粘贴进聊天框也行，不需要先存文件
 - 取路径最快的方式：右键文件 → **复制路径**，粘进聊天框
 
-### 第 3 步：对话
+### ⁠2.3. ⁠第 3 步：对话
 
 ```
 你：用 projects\q3-report\sources\report.pdf 做一份 PPT
@@ -95,7 +95,7 @@ projects\<项目名>\exports\<项目名>_<时间戳>.pptx
 
 ---
 
-## 三、两种流程：默认 vs 快速
+## ⁠3. ⁠两种流程：默认 vs 快速
 
 | | 默认流程（Default） | 快速模式（Quick） |
 |---|---|---|
@@ -117,7 +117,7 @@ projects\<项目名>\exports\<项目名>_<时间戳>.pptx
 
 ---
 
-## 四、常用提示词速查
+## ⁠4. ⁠常用提示词速查
 
 | 想做什么 | 直接说 |
 |---|---|
@@ -134,7 +134,7 @@ projects\<项目名>\exports\<项目名>_<时间戳>.pptx
 
 ---
 
-## 五、实时预览与可视化修改
+## ⁠5. ⁠实时预览与可视化修改
 
 生成过程中会自动起一个本地预览服务，优先 `http://localhost:5050`（被占用则顺延到下一个空闲端口）。启动器会把实际地址报给你。
 
@@ -147,7 +147,7 @@ projects\<项目名>\exports\<项目名>_<时间戳>.pptx
 
 ---
 
-## 六、模板体系（进阶）
+## ⁠6. ⁠模板体系（进阶）
 
 默认是**自由设计**，不选模板也能做。需要复用品牌/版式时才建模板。
 
@@ -165,7 +165,7 @@ projects\<项目名>\exports\<项目名>_<时间戳>.pptx
 
 ---
 
-## 七、可选：配图片生成 / 搜索（不配也能用）
+## ⁠7. ⁠可选：配图片生成 / 搜索（不配也能用）
 
 不配任何 API key 也能跑——Agent host 自带生图能力就直接用，否则还有零配置的网络图片搜索兜底。
 
@@ -180,7 +180,7 @@ projects\<项目名>\exports\<项目名>_<时间戳>.pptx
 
 ---
 
-## 八、更新
+## ⁠8. ⁠更新
 
 ```powershell
 cd C:\Users\27667\ppt-master
@@ -199,7 +199,7 @@ python -m pip install -r requirements.txt
 
 ---
 
-## 九、排错速查
+## ⁠9. ⁠排错速查
 
 | 症状 | 处理 |
 |---|---|
@@ -217,7 +217,7 @@ python -m pip install -r requirements.txt
 
 ---
 
-## 十、官方文档索引（本地）
+## ⁠10. ⁠官方文档索引（本地）
 
 仓库里已带全套中文文档，直接打开即可：
 
